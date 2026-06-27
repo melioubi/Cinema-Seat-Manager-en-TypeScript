@@ -1,25 +1,146 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="es">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Hello World with Typescript</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta
+      name="description"
+      content="Gestor de asientos de cine con mapa interactivo. Reserva asientos en una sala de 8 filas por 10 columnas."
+    >
+    <title>Cinema Seat Manager</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23312e81'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='16' fill='white' font-family='sans-serif'%3EC%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="/src/style.css">
+    <style>
+      #seat-map { min-height: 26rem; }
+    </style>
   </head>
-  <body class="min-h-screen bg-slate-100 text-slate-900">
-    <main class="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-6 p-6">
-      <h1 class="text-4xl font-bold tracking-tight">Hello World with Typescript</h1>
+  <body class="min-h-screen bg-slate-950 text-slate-100">
+    <main class="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+      <header class="mb-8 text-center">
+        <h1 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+          Cinema Seat Manager
+        </h1>
+        <p class="mt-2 text-slate-400">
+          Sala de 8 filas × 10 asientos — haz clic en un asiento libre para reservar
+        </p>
+      </header>
 
-      <section class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <img
-          src="/rigo-baby.jpg"
-          alt="Hello Rigo"
-          class="h-64 w-full bg-slate-50 object-contain p-2"
-        />
-        <div class="p-5">
-          <h2 class="text-xl font-semibold text-slate-900">Hello Rigo</h2>
-          <p id="app" class="mt-2 text-sm text-slate-600"></p>
+      <section
+        aria-label="Estadísticas de la sala"
+        class="mb-6 grid grid-cols-2 gap-4 sm:mx-auto sm:max-w-md"
+      >
+        <div class="rounded-xl border border-slate-700 bg-slate-900 p-4 text-center">
+          <p class="text-sm text-slate-400">Ocupados</p>
+          <p id="stat-occupied" class="text-3xl font-bold text-red-400">31</p>
+        </div>
+        <div class="rounded-xl border border-slate-700 bg-slate-900 p-4 text-center">
+          <p class="text-sm text-slate-400">Disponibles</p>
+          <p id="stat-available" class="text-3xl font-bold text-emerald-400">49</p>
         </div>
       </section>
+
+      <section aria-label="Acciones" class="mb-6 flex flex-wrap justify-center gap-2">
+        <button
+          id="btn-find-pair"
+          type="button"
+          class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+        >
+          Buscar par contiguo
+        </button>
+      </section>
+
+      <section aria-label="Escenarios de prueba" class="mb-8">
+        <h2 class="mb-3 text-center text-sm font-semibold uppercase tracking-wide text-slate-400">
+          Cargar escenario
+        </h2>
+        <div class="flex flex-wrap justify-center gap-2">
+          <button
+            id="btn-empty"
+            type="button"
+            class="rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+          >
+            Sala vacía
+          </button>
+          <button
+            id="btn-partial"
+            type="button"
+            class="rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+          >
+            Parcialmente ocupada
+          </button>
+          <button
+            id="btn-almost-full"
+            type="button"
+            class="rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+          >
+            Casi llena
+          </button>
+          <button
+            id="btn-full"
+            type="button"
+            class="rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+          >
+            Completamente llena
+          </button>
+        </div>
+      </section>
+
+      <section aria-label="Mapa de asientos" class="rounded-2xl border border-slate-700 bg-slate-900 p-4 sm:p-6">
+        <div
+          class="mx-auto mb-6 max-w-md rounded-t-[3rem] border-2 border-slate-600 bg-gradient-to-b from-indigo-900/60 to-slate-800 py-3 text-center text-sm font-bold uppercase tracking-widest text-indigo-200"
+          aria-hidden="true"
+        >
+          Pantalla
+        </div>
+
+        <div id="seat-grid-wrapper" class="mx-auto w-fit max-w-full overflow-x-auto">
+          <div
+            class="mb-2 grid grid-cols-[1.5rem_repeat(10,2.5rem)] items-center gap-x-1.5 text-xs font-semibold text-slate-500"
+            aria-hidden="true"
+          >
+            <span class="text-right"></span>
+            <span class="flex h-10 items-center justify-center">0</span>
+            <span class="flex h-10 items-center justify-center">1</span>
+            <span class="flex h-10 items-center justify-center">2</span>
+            <span class="flex h-10 items-center justify-center">3</span>
+            <span class="flex h-10 items-center justify-center">4</span>
+            <span class="flex h-10 items-center justify-center">5</span>
+            <span class="flex h-10 items-center justify-center">6</span>
+            <span class="flex h-10 items-center justify-center">7</span>
+            <span class="flex h-10 items-center justify-center">8</span>
+            <span class="flex h-10 items-center justify-center">9</span>
+          </div>
+
+          <div
+            id="seat-map"
+            class="flex min-h-[26rem] flex-col gap-y-2"
+            role="grid"
+            aria-label="Cuadrícula de asientos"
+          ></div>
+        </div>
+
+        <ul class="mt-6 flex flex-wrap justify-center gap-4 text-sm text-slate-400">
+          <li class="flex items-center gap-2">
+            <span class="inline-flex h-6 w-6 items-center justify-center rounded border-2 border-emerald-400 bg-emerald-400 text-xs font-bold text-emerald-950" aria-hidden="true">L</span>
+            Disponible
+          </li>
+          <li class="flex items-center gap-2">
+            <span class="inline-flex h-6 w-6 items-center justify-center rounded border-2 border-red-400 bg-red-500 text-xs font-bold text-white" aria-hidden="true">X</span>
+            Ocupado
+          </li>
+          <li class="flex items-center gap-2">
+            <span class="inline-flex h-6 w-6 items-center justify-center rounded border-2 border-amber-400 bg-amber-300 text-xs font-bold text-amber-950 ring-2 ring-amber-500" aria-hidden="true">L</span>
+            Par contiguo
+          </li>
+        </ul>
+      </section>
+
+      <p
+        id="message"
+        role="status"
+        aria-live="polite"
+        class="mt-6 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-center text-sm font-medium text-emerald-800"
+      >Haz clic en un asiento libre (L) para reservarlo.</p>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
